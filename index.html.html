@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Mysterious Terminal</title>
+
+<style>
+body{
+    margin:0;
+    background:#0d0d0d;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    font-family: monospace;
+    color:#00ffcc;
+}
+
+.laptop{
+    width:900px;
+    height:550px;
+    border:5px solid white;
+    border-radius:12px;
+    padding:40px;
+    position:relative;
+    overflow:hidden;
+}
+
+.text{
+    min-height:200px;
+    line-height:1.8em;
+    font-size:18px;
+}
+
+.buttons{
+    position:absolute;
+    bottom:60px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+    justify-content:center;
+    width:80%;
+}
+
+button{
+    background:#111;
+    color:#00ffcc;
+    border:2px solid #00ffcc;
+    padding:10px 20px;
+    font-size:16px;
+    cursor:pointer;
+    transition:0.3s ease;
+    opacity:0;
+}
+
+button.show{
+    opacity:1;
+}
+
+button:hover{
+    background:#00ffcc;
+    color:#111;
+}
+
+.fade-out{
+    opacity:0 !important;
+    transition:0.4s ease;
+}
+
+.big-option{
+    width:70%;
+    font-size:18px;
+}
+
+.option-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px 60px;
+    width:100%;
+    margin-top:40px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="laptop">
+    <div class="text" id="text"></div>
+    <div class="buttons" id="buttons"></div>
+</div>
+
+<script>
+
+const textEl = document.getElementById("text");
+const buttonsEl = document.getElementById("buttons");
+
+let typingSpeed = 40; // cinematic slow
+
+function typeText(lines, callback){
+    textEl.innerHTML = "";
+    let lineIndex = 0;
+
+    function typeLine(){
+        if(lineIndex >= lines.length){
+            if(callback) callback();
+            return;
+        }
+
+        let line = lines[lineIndex];
+        let charIndex = 0;
+        let p = document.createElement("div");
+        textEl.appendChild(p);
+
+        function typeChar(){
+            if(charIndex < line.length){
+                p.innerHTML += line.charAt(charIndex);
+                charIndex++;
+                setTimeout(typeChar, typingSpeed);
+            } else{
+                lineIndex++;
+                setTimeout(typeLine, 500);
+            }
+        }
+
+        typeChar();
+    }
+
+    typeLine();
+}
+
+function clearButtons(callback){
+    let all = buttonsEl.querySelectorAll("button, .option-grid");
+    all.forEach(el=>el.classList.add("fade-out"));
+    setTimeout(()=>{
+        buttonsEl.innerHTML="";
+        if(callback) callback();
+    },400);
+}
+
+function createButton(text, action, extraClass=""){
+    let btn = document.createElement("button");
+    btn.innerText = text;
+    if(extraClass) btn.classList.add(extraClass);
+    buttonsEl.appendChild(btn);
+
+    setTimeout(()=>btn.classList.add("show"),200);
+
+    btn.onclick = ()=>{
+        clearButtons(()=>{
+            action();
+        });
+    };
+
+    return btn;
+}
+
+/* ---------------- DODGING BUTTON ---------------- */
+
+function makeDodging(button){
+    button.style.position="absolute";
+
+    button.addEventListener("mouseover", dodge);
+    button.addEventListener("touchstart", dodge);
+
+    function dodge(){
+        let laptop = document.querySelector(".laptop");
+        let rect = laptop.getBoundingClientRect();
+
+        let maxX = rect.width - button.offsetWidth - 60;
+        let maxY = rect.height - button.offsetHeight - 120;
+
+        let randomX = Math.random()*maxX;
+        let randomY = Math.random()*maxY;
+
+        button.style.left = randomX+"px";
+        button.style.top = randomY+"px";
+    }
+}
+
+/* ---------------- START ---------------- */
+
+startIntro();
+
+function startIntro(){
+    typeText([
+        "Hello There!",
+        "This is a VERY mysterious place to be in......",
+        "The reason you are here is probably because you're somebody SPECIAL for My Creator"
+    ], ()=>{
+        createButton("Next", startPart2);
+    });
+}
+
+function startPart2(){
+    typeText([
+        "Another reason you are here is because.......",
+        "My Creator is very shy to ask you the questions I am about to....",
+        "Shall we begin?"
+    ], ()=>{
+        createButton("Begin", q1);
+    });
+}
+
+/* ---------------- Q1 ---------------- */
+
+function q1(){
+    typeText([
+        "Q1: Would You Like To Be My Creator's Valentine?"
+    ], ()=>{
+        let yes = createButton("Yes :)", ()=>{
+            typeText([
+                "Thats....Obvious-",
+                "Uhhhh... I mean GREAT! Awesome, yes ._."
+            ], ()=>{
+                createButton("Next", q2);
+            });
+        });
+
+        let no = document.createElement("button");
+        no.innerText="No :(";
+        buttonsEl.appendChild(no);
+        setTimeout(()=>no.classList.add("show"),400);
+
+        makeDodging(no);
+    });
+}
+
+/* ---------------- Q2 ---------------- */
+
+function q2(){
+    typeText([
+        "Q2: What do you like about My Creator / Why do you like My Creator?"
+    ], ()=>{
+        let grid = document.createElement("div");
+        grid.className="option-grid";
+        buttonsEl.appendChild(grid);
+
+        function option(text, message, big=false){
+            let btn=document.createElement("button");
+            btn.innerText=text;
+            if(big) btn.classList.add("big-option");
+            grid.appendChild(btn);
+            setTimeout(()=>btn.classList.add("show"),200);
+
+            btn.onclick=()=>{
+                clearButtons(()=>{
+                    typeText([message], ()=>{
+                        createButton("Next", q3);
+                    });
+                });
+            };
+        }
+
+        option("He's Funny (Ironic)", "Humor detected. Sarcasm compatibility: 97%.");
+        option("He's Handsome", "Visual appreciation acknowledged. Ego slightly inflated.");
+        option("He's Kind", "Kindness recognized. Heart.exe warmed.");
+        option("He's Weird (In a good way...or not ._.)", "Weirdness embraced. Stability... questionable.");
+        option("All Of The Above", "Overachiever answer chosen. Impressive decision making.", true);
+    });
+}
+
+/* ---------------- Q3 ---------------- */
+
+function q3(){
+    typeText([
+        "Q3: If my creator glitches mid-conversation, what would you do?"
+    ], ()=>{
+        createButton("Record it for blackmail", ()=>{
+            typeText([
+                "Threat detected.",
+                "Trust levels slightly concerned."
+            ], ()=>createButton("Next", q5));
+        });
+
+        createButton("Wait patiently", ()=>{
+            typeText([
+                "Patience detected.",
+                "Green flag level increased."
+            ], ()=>createButton("Next", q5));
+        });
+
+        createButton("Laugh at him", ()=>{
+            typeText([
+                "Emotional damage detected.",
+                "Creator dignity decreased by 12%."
+            ], ()=>createButton("Next", q5));
+        });
+
+        createButton("Restart him", ()=>{
+            typeText([
+                "System reboot initiated.",
+                "You now own admin privileges."
+            ], ()=>createButton("Next", q5));
+        });
+    });
+}
+
+/* ---------------- Q5 ---------------- */
+
+function q5(){
+    typeText([
+        "Q5: Are you sure you're ready to deal with him?"
+    ], ()=>{
+        createButton("I can handle him.", ()=>{
+            endingMessage("Confidence levels optimal. Bold choice confirmed.");
+        });
+
+        createButton("We'll see.", ()=>{
+            endingMessage("Mysterious response logged. Suspense increased.");
+        });
+
+        createButton("He should be worried.", ()=>{
+            endingMessage("Reverse intimidation detected. Interesting strategy.");
+        });
+
+        createButton("I'm built for this.", ()=>{
+            endingMessage("Elite mindset activated. Creator slightly nervous.");
+        });
+    });
+}
+
+function endingMessage(extra){
+    typeText([
+        extra,
+        "Processing...",
+        "Result: Acceptable choice.",
+        "Congratulations.",
+        "You have successfully made my creator smile like an idiot.",
+        "Mission complete."
+    ]);
+}
+
+</script>
+</body>
+</html>
